@@ -1,0 +1,69 @@
+# Refresh the status block of the Hugging Face dataset card.
+#
+# Counts the capture folders in the archive and writes the count and today's
+# date into the card, between two marker comments, leaving the rest of the
+# card as it is. The card is never printed: this repository's logs are public
+# and the dataset is private.
+#
+# Start it from Actions -> card -> Run workflow.
+
+name: card
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HF_TOKEN: ${{ secrets.HF_TOKEN }}
+  HF_REPO: ${{ secrets.HF_REPO }}
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install huggingface_hub
+      - run: |
+          python - <<'EOF'
+          import datetime, os, re
+          from huggingface_hub import HfApi, hf_hub_download
+          from huggingface_hub.utils import EntryNotFoundError
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo = os.environ["HF_REPO"]
+
+          captures = [e for e in api.list_repo_tree(repo, path_in_repo="captures",
+                                                    repo_type="dataset")
+                      if "." not in e.path.split("/")[-1]]
+          today = datetime.date.today().isoformat()
+
+          try:
+              path = hf_hub_download(repo, "README.md", repo_type="dataset",
+                                     token=os.environ["HF_TOKEN"])
+              card = open(path, encoding="utf-8").read()
+          except EntryNotFoundError:
+              card = ""
+
+          block = ("<!-- status -->\n"
+                   "## Status\n\n"
+                   f"Checked on {today}: {len(captures)} capture folders in the archive.\n"
+                   "The captures are now also the raw data for DIVERT, a machine learning\n"
+                   "follow-up project on Dhaka traffic.\n"
+                   "<!-- /status -->")
+          pattern = re.compile(r"<!-- status -->.*?<!-- /status -->", re.S)
+          if pattern.search(card):
+              card = pattern.sub(block, card)
+          else:
+              card = card.rstrip() + ("\n\n" if card.strip() else "") + block + "\n"
+
+          info = api.upload_file(path_or_fileobj=card.encode("utf-8"),
+                                 path_in_repo="README.md", repo_id=repo,
+                                 repo_type="dataset",
+                                 commit_message=f"Refresh dataset card status ({today})")
+          print(f"captures counted: {len(captures)}")
+          print("card updated" if info else "no change")
+          EOF
