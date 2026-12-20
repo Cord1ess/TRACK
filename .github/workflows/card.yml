@@ -1,9 +1,14 @@
-# Refresh the status block of the Hugging Face dataset card.
+# Refresh the Hugging Face archive's index and status files.
 #
-# Counts the capture folders in the archive and writes the count and today's
-# date into the card, between two marker comments, leaving the rest of the
-# card as it is. The card is never printed: this repository's logs are public
-# and the dataset is private.
+# In one commit:
+# - writes index.csv in every top-level folder: each file's path and size;
+# - writes the capture count and today's date into the card's status block,
+#   between two marker comments, leaving the rest of the card as it is;
+# - adds checked_utc to latest.json, keeping every other field;
+# - updates the "# checked" line at the end of .gitattributes.
+#
+# Nothing from the archive is printed beyond counts: this repository's logs
+# are public and the dataset is private.
 #
 # Start it from Actions -> card -> Run workflow.
 
@@ -29,41 +34,80 @@ jobs:
       - run: pip install huggingface_hub
       - run: |
           python - <<'EOF'
-          import datetime, os, re
-          from huggingface_hub import HfApi, hf_hub_download
+          import csv, io, json, os, re, time
+          from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
+          from huggingface_hub.hf_api import RepoFile, RepoFolder
           from huggingface_hub.utils import EntryNotFoundError
 
-          api = HfApi(token=os.environ["HF_TOKEN"])
+          token = os.environ["HF_TOKEN"]
           repo = os.environ["HF_REPO"]
+          api = HfApi(token=token)
+          now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+          today = now[:10]
 
+          def read(name):
+              try:
+                  p = hf_hub_download(repo, name, repo_type="dataset", token=token)
+                  return open(p, encoding="utf-8").read()
+              except EntryNotFoundError:
+                  return None
+
+          ops = []
+
+          # One index per top-level folder.
+          top = list(api.list_repo_tree(repo, repo_type="dataset"))
+          folders = sorted(e.path for e in top if isinstance(e, RepoFolder))
+          for folder in folders:
+              files = sorted((e.path, e.size) for e in
+                             api.list_repo_tree(repo, path_in_repo=folder,
+                                                repo_type="dataset", recursive=True)
+                             if isinstance(e, RepoFile) and e.path != f"{folder}/index.csv")
+              buf = io.StringIO()
+              w = csv.writer(buf, lineterminator="\n")
+              w.writerow(["path", "bytes"])
+              w.writerows(files)
+              ops.append(CommitOperationAdd(path_in_repo=f"{folder}/index.csv",
+                                            path_or_fileobj=buf.getvalue().encode()))
+              print(f"index {folder}: {len(files)} files")
+
+          # Card status block.
           captures = [e for e in api.list_repo_tree(repo, path_in_repo="captures",
                                                     repo_type="dataset")
-                      if "." not in e.path.split("/")[-1]]
-          today = datetime.date.today().isoformat()
-
-          try:
-              path = hf_hub_download(repo, "README.md", repo_type="dataset",
-                                     token=os.environ["HF_TOKEN"])
-              card = open(path, encoding="utf-8").read()
-          except EntryNotFoundError:
-              card = ""
-
+                      if isinstance(e, RepoFolder)]
+          card = read("README.md") or ""
           block = ("<!-- status -->\n"
                    "## Status\n\n"
                    f"Checked on {today}: {len(captures)} capture folders in the archive.\n"
+                   "Each top-level folder has an index.csv listing its files and sizes.\n"
                    "The captures are now also the raw data for DIVERT, a machine learning\n"
                    "follow-up project on Dhaka traffic.\n"
                    "<!-- /status -->")
           pattern = re.compile(r"<!-- status -->.*?<!-- /status -->", re.S)
-          if pattern.search(card):
-              card = pattern.sub(block, card)
-          else:
-              card = card.rstrip() + ("\n\n" if card.strip() else "") + block + "\n"
+          card = (pattern.sub(block, card) if pattern.search(card)
+                  else card.rstrip() + ("\n\n" if card.strip() else "") + block + "\n")
+          ops.append(CommitOperationAdd(path_in_repo="README.md",
+                                        path_or_fileobj=card.encode("utf-8")))
 
-          info = api.upload_file(path_or_fileobj=card.encode("utf-8"),
-                                 path_in_repo="README.md", repo_id=repo,
-                                 repo_type="dataset",
-                                 commit_message=f"Refresh dataset card status ({today})")
+          # latest.json: keep every field, add when the archive was last checked.
+          latest = read("latest.json")
+          if latest is not None:
+              data = json.loads(latest)
+              data["checked_utc"] = now
+              ops.append(CommitOperationAdd(path_in_repo="latest.json",
+                                            path_or_fileobj=json.dumps(data, indent=1).encode()))
+              print("latest.json: checked_utc added")
+
+          # .gitattributes: one "# checked" line at the end, replaced each run.
+          attrs = read(".gitattributes")
+          if attrs is not None:
+              lines = [l for l in attrs.rstrip("\n").split("\n") if not l.startswith("# checked ")]
+              lines.append(f"# checked {today}")
+              ops.append(CommitOperationAdd(path_in_repo=".gitattributes",
+                                            path_or_fileobj=("\n".join(lines) + "\n").encode()))
+              print(".gitattributes: checked line updated")
+
+          api.create_commit(repo, repo_type="dataset", operations=ops,
+                            commit_message=f"Refresh indexes and status ({today})")
           print(f"captures counted: {len(captures)}")
-          print("card updated" if info else "no change")
+          print(f"committed {len(ops)} files")
           EOF
