@@ -188,6 +188,7 @@ To run one by hand, enable it first, for example `gh workflow enable deploy.yml`
 ## Docs
 
 - [Algorithm guide](docs/algorithms.md): what each algorithm does, where it lives, when it runs
+- [Final results](algorithms/results/): the forecast, city and street-change numbers behind the map's Simulate tab
 - [Data collection](docs/data-collection.md): how a capture works
 - [Keeping collection alive](docs/keeping-collection-alive.md): how two weeks ran with no gap over 20 minutes
 - [Project plan](docs/project-plan.md): decisions, layout, status
