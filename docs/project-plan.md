@@ -9,7 +9,7 @@ TRACK/
   data-collection/    capture of Google traffic tiles -> captures/<name>/
   algorithms/         road graph, decoder, imputation, the algorithms, map layers
   visualizer/         the map: dev server locally, static site on GitHub Pages
-  .github/workflows/  collect.yml: capture, pipeline, build, deploy; each run starts the next
+  .github/workflows/  collect.yml: capture, pipeline, build, deploy; all workflows are switched off
   docs/
 ```
 
@@ -53,6 +53,7 @@ algorithms/
     layers.py                 one map layer per algorithm
   tests/                      one file per algorithm
   output/graph/dhaka.json.gz  committed; everything else under output/ is generated
+  results/                    the final results the published map shows, committed
 
 visualizer/
   server.py                   dev server: UI, tiles, model, graph, layers
@@ -85,7 +86,7 @@ description, legend, summary, stats, features}]}`. Features carry `color` or
 `cls`, optionally `width`.
 
 Site manifest `site/data/manifest.json`: `{built_utc, min_zoom, keep, captures,
-model, graph, layers}`, the same answers the dev server gives at `/api/...`.
+model, graph, layers, frames, simulation}`, the same answers the dev server gives at `/api/...`.
 Model and graph files are named by content version, `data/model-<part>.<v>.json`
 and `data/graph-<part>.<v>.json`; the page reloads them when the version in the
 manifest changes.
@@ -107,7 +108,7 @@ manifest changes.
 | Diversion over time | the real traffic from any capture, actual against steered around jams, on one clock | done (`simulate.py diversion`, Simulate tab) |
 | Two weeks of data | 2,542 captures, 16 Sep - 1 Oct 2026, all processed; the map shows both weeks as one timeline | done |
 | Live simulation | routes, batches, CSP layouts and the diversion drawn on the map while they run | done |
-| Collection | stopped after 1 October 2026; every GitHub workflow disabled on 27 October 2026 when the course project ended | closed |
+| Collection | stopped after 1 October 2026; every GitHub workflow disabled on 27 October 2026 when the course project ended; automatic triggers removed on 26 December 2026 | closed |
 
 ## 5. Risks
 

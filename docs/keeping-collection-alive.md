@@ -1,5 +1,10 @@
 # Keeping collection alive
 
+> **Collection is finished.** This is how it was kept running from 16 September
+> to 1 October 2026: 2,542 captures, no gap over 20 minutes. The workflows are
+> now disabled and mechanisms 2 to 4 below have been removed from `collect.yml`.
+> They are in its git history if collection is ever started again.
+
 The goal is an unbroken sequence: traffic data for every window, with no
 period missing. This is what keeps it running, and what you have to set up by
 hand.

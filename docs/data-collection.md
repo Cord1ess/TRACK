@@ -41,10 +41,14 @@ road on the map and turns the colour it finds into a number.
 
 ## How often
 
-A GitHub Actions workflow (`.github/workflows/collect.yml`) runs a capture
-about every 7 minutes, all day: each run starts the next as it finishes.
-Each finished capture is archived to a private
-Hugging Face dataset and the website is updated with the new data.
+During collection, 16 September to 1 October 2026, a GitHub Actions workflow
+(`.github/workflows/collect.yml`) ran a capture about every 7 to 8 minutes, all
+day: each run started the next as it finished. Each finished capture was
+archived to a private Hugging Face dataset and the website was updated with the
+new data. The result is 2,542 captures.
+
+Collection is finished. The workflow is disabled and no longer has a schedule;
+`capture.py` still takes a capture when run by hand.
 
 ## Things to know
 

@@ -28,7 +28,7 @@ A data-driven approach to congestion-aware traffic optimization in Dhaka.
 
 ## 5. What the data shows
 
-- 7 pm is the worst hour in both weeks: 29 % of painted roads red or dark red. 6 am: 10 %.
+- 7 pm is the worst hour in both weeks: on weekdays 29 % of painted roads are red or dark red. 6 am: 10 %.
 - Weekends are lighter by day (15 % at noon against 21 % on weekdays).
 - Slow means stopped: dark red 13 % of readings, red 4 %.
 
@@ -43,7 +43,7 @@ KNN 84.0 % right (7.8 % too green), same time last week 81.7 %, logistic regress
 
 ## 8. City simulation
 
-2,000 trips × 10 vehicles, Tuesday 7 pm, 2,529 A* searches. Routed in batches with load feedback, the trips add 33 % less delay and the average trip is 38 % shorter than everyone taking the same fastest road. The result holds under three colour scales (30-36 %).
+2,000 trips × 10 vehicles, Tuesday 7 pm, 2,503 A* searches. Routed in batches with load feedback, the trips add 34 % less delay and the average trip is 41 % shorter than everyone taking the same fastest road. An earlier check under three colour scales gave 30-36 %.
 
 ## 9. CSP
 
@@ -67,7 +67,7 @@ If the internet basemap does not load within 8 s the map continues on a plain ba
 
 - Where is the data from? Google's traffic layer every 8 minutes; OpenStreetMap for the roads.
 - Is that allowed? Google's terms forbid storing their tiles; the owner accepted the risk for academic use.
-- Won't rerouting create new jams? Yes if everyone is sent at once; batches with cost feedback fix that (33 %).
+- Won't rerouting create new jams? Yes if everyone is sent at once; batches with cost feedback fix that (34 %).
 - Then why doesn't the diversion clear 7 pm? Because the alternatives are jammed too: there is no spare road nearby.
 - How do you get trips without vehicle data? A gravity model between zones, weighted by observed traffic.
 - Why 25 / 55 / 85 / 105? Volume over capacity per colour. Tested against two other scales: the batching result holds, the street-change size does not.

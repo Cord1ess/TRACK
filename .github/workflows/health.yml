@@ -1,4 +1,5 @@
-# Once a day, report on yesterday's captures in the Hugging Face archive.
+# Report on the previous day's captures in the Hugging Face archive.
+# CLOSED: ran daily during collection. Now disabled on GitHub and manual only.
 # The run fails when the day was below the thresholds at the top of
 # data-collection/scheduler/daily_check.py, which GitHub reports by email.
 # Does nothing without the HF_TOKEN and HF_REPO secrets.
@@ -6,9 +7,7 @@
 name: health
 
 on:
-  schedule:
-    - cron: "30 1 * * *"
-  workflow_dispatch:
+  workflow_dispatch:                     # manual only: collection ended 1 October 2026
 
 permissions:
   contents: read

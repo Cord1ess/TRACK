@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A data-driven approach to congestion-aware traffic optimization in Dhaka.</b><br>
-  TRACK builds Dhaka's traffic dataset from Google's live traffic layer, then forecasts it, routes on it and plans with it.
+  TRACK built a two-week traffic dataset of Dhaka from Google's traffic layer, then forecasts it, routes on it and plans with it.
 </p>
 
 <p align="center">
@@ -12,12 +12,14 @@
   <img src="https://img.shields.io/badge/Python-3.12-1d1d1f?style=flat-square&logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/NumPy-from_scratch-1d1d1f?style=flat-square&logo=numpy&logoColor=white" alt="NumPy">
   <img src="https://img.shields.io/badge/OpenStreetMap-road_graph-1d1d1f?style=flat-square&logo=openstreetmap&logoColor=white" alt="OpenStreetMap">
-  <img src="https://img.shields.io/badge/GitHub_Actions-collection-1d1d1f?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions">
+  <img src="https://img.shields.io/badge/data-16_Sep_to_1_Oct_2026-1d1d1f?style=flat-square" alt="Data from 16 September to 1 October 2026">
   <img src="https://img.shields.io/badge/Hugging_Face-archive-1d1d1f?style=flat-square&logo=huggingface&logoColor=white" alt="Hugging Face">
   <img src="https://img.shields.io/badge/tests-35_passing-16a34a?style=flat-square" alt="35 tests passing">
+  <img src="https://img.shields.io/badge/status-complete-16a34a?style=flat-square" alt="Status: complete">
 </p>
 
 <p align="center">
+  <a href="#about">About</a> ·
   <a href="#at-a-glance">At a glance</a> ·
   <a href="#results">Results</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -27,6 +29,14 @@
 </p>
 
 ---
+
+## About
+
+Dhaka has no open traffic feed. Google Maps shows the city's traffic as coloured roads but offers no download, so TRACK read the colours itself: every 8 minutes for two weeks it captured the whole metro area, checked every map tile, and turned the picture into a traffic level for each of 110,382 directed roads.
+
+On that dataset it asks three questions. Can every road be forecast a week ahead? Does routing vehicles in batches beat sending everyone down the fastest road? Would changing a few streets, or steering traffic around jams, clear the evening peak? Every algorithm that answers them is written from scratch on NumPy, and each one can be watched on the map.
+
+> **Status: complete.** Collection ran from 16 September to 1 October 2026 and the dataset is final at 2,542 captures. All GitHub workflows are switched off. The [live map](https://cord1ess.github.io/TRACK/) stays up with the last full day, one capture every two hours, and the final forecast, city simulation and street-change results. A machine learning follow-up is planned in [ML Divert](ML%20Divert.md).
 
 ## At a glance
 
@@ -45,8 +55,8 @@
   </tr>
   <tr>
     <td align="center"><h3>84.0 %</h3><sub>KNN, a week ahead</sub></td>
-    <td align="center"><h3>−33 %</h3><sub>added delay, batched routing</sub></td>
-    <td align="center"><h3>2,529</h3><sub>A* searches per city run</sub></td>
+    <td align="center"><h3>−34 %</h3><sub>added delay, batched routing</sub></td>
+    <td align="center"><h3>2,503</h3><sub>A* searches per city run</sub></td>
     <td align="center"><h3>4.6 M</h3><sub>real readings the forecast is tested on</sub></td>
   </tr>
 </table>
@@ -55,7 +65,7 @@
 
 ## Results
 
-**Dhaka's traffic, measured.** All of Dhaka was captured every 8 minutes (median) for two weeks, and no gap was longer than 20 minutes. At 7 pm, **29 %** of the roads Google paints are red or dark red, in both weeks; at 6 am, **10 %**. When a road in Dhaka is slow it is usually stopped: dark red outnumbers red three to one.
+**Dhaka's traffic, measured.** All of Dhaka was captured every 8 minutes (median) for two weeks, and no gap was longer than 20 minutes. At 7 pm on a weekday, **29 %** of the roads Google paints are red or dark red; at 6 am, **10 %**. When a road in Dhaka is slow it is usually stopped: dark red outnumbers red three to one.
 
 **Forecasting every road a week ahead.** Learn from week 1, forecast week 2, scored on 4,573,495 real readings Google painted in the week the models never saw.
 
@@ -72,11 +82,11 @@
 
 | | Vehicle-hours | Roads over capacity | Mean trip |
 |---|---:|---:|---:|
-| Before the trips | 159,544 | 11,277 | – |
-| All at once: everyone takes the fastest road | 188,653 | 11,731 | 62.3 min |
-| **In batches: route, add load, re-cost, repeat** | **179,149** | **11,459** | **38.4 min** |
+| Before the trips | 175,153 | 9,616 | – |
+| All at once: everyone takes the fastest road | 208,015 | 10,209 | 63.9 min |
+| **In batches: route, add load, re-cost, repeat** | **196,975** | **9,949** | **37.5 min** |
 
-Feedback between batches cuts the delay the new trips add by **33 %** and shortens the average trip by **38 %**, under three different colour scales alike (30–36 %). Rerouting spreads new traffic instead of moving the jam.
+Feedback between batches cuts the delay the new trips add by **34 %** and shortens the average trip by **41 %**. An earlier check under three different colour scales gave 30–36 % less added delay. Rerouting spreads new traffic instead of moving the jam.
 
 **Planning street changes.** A constraint search over one-ways, closures and U-turn gaps checked 698 valid layouts around Farmgate and Mohakhali and simulated each one. In Mohakhali, closing the U-turn gap on Bir Uttam Ziaur Rahman Road saves **1.1 %** of vehicle-hours. In Farmgate no layout does measurably better on the two-week forecast (−7.1 % on week 1's): a street plan is a lead to study, not a recommendation.
 
@@ -105,7 +115,7 @@ flowchart LR
 2. **Decode.** Every road is sampled every 5 m, 4 px to the left of travel (Bangladesh drives on the left). It takes the colour painted on most of it: green 25, yellow 55, red 85, dark red 105.
 3. **Spread.** Google paints about 9 % of the roads. Every other road takes the level of the nearest painted road along the network, one level milder per junction.
 4. **Learn and simulate.** Every capture becomes one table. On it TRACK runs K-means, KNN, logistic regression, the gravity model, A* assignment, the CSP and the diversion, each drawn live on the map while it runs.
-5. **Publish.** GitHub Actions repeats capture → pipeline → site, and every capture is archived to Hugging Face.
+5. **Publish.** During collection, GitHub Actions repeated capture → pipeline → site around the clock and archived every capture to a private Hugging Face dataset.
 
 ## The algorithms
 
@@ -129,9 +139,9 @@ Each is one short file under [`algorithms/track_algos/`](algorithms/track_algos/
 | Folder | What it does |
 |---|---|
 | [`data-collection/`](data-collection/) | Captures Google's traffic tiles, checks them, archives them |
-| [`algorithms/`](algorithms/) | Road graph, decoder, spread, every algorithm, `pipeline.py` and `simulate.py` |
+| [`algorithms/`](algorithms/) | Road graph, decoder, spread, every algorithm, `pipeline.py` and `simulate.py`; final results in [`results/`](algorithms/results/) |
 | [`visualizer/`](visualizer/) | The map: dev server, Simulate tab, and the static site for GitHub Pages |
-| [`docs/`](docs/) | Algorithm guide, data collection, project plan |
+| [`docs/`](docs/) | Algorithm guide, data collection, project plan, talking points |
 
 ## Run it
 
@@ -145,7 +155,7 @@ cd ../algorithms && python pipeline.py --capture ../data-collection/captures/my-
 
 # over many processed captures: history -> forecast -> city -> street changes
 python simulate.py history && python simulate.py forecast
-python simulate.py city --trips 2000 --day tuesday --time 17:00
+python simulate.py city --trips 2000 --day tuesday --time 19:00
 python simulate.py changes --area farmgate
 python simulate.py diversion --capture dhaka-2026-09-29T1305Z --minutes 90
 
@@ -154,18 +164,24 @@ cd ../visualizer && pip install -r requirements.txt
 python server.py --captures ../week1/captures ../week2/captures
 ```
 
-The road graph ships as `algorithms/output/graph/dhaka.json.gz`, so nothing queries OpenStreetMap unless you ask. Captures and outputs are not committed.
+The road graph ships as `algorithms/output/graph/dhaka.json.gz`, so nothing queries OpenStreetMap unless you ask. Captures and working outputs are not committed, and the archive is private: the `simulate.py` commands and the two-week map need processed captures in `week1/` and `week2/`, which you can build from your own captures with `batch.py`.
 
 <details>
-<summary><b>Collection and deployment</b></summary>
+<summary><b>Workflows (all switched off)</b></summary>
 
 <br>
 
-- `collect.yml` runs capture → pipeline → site build → deploy, then starts the next run. A failed capture is retried within the run, a cron every 5 minutes revives a broken chain, and runs never overlap.
-- `deploy.yml` publishes the site whenever the app or the algorithms change.
-- With the `HF_TOKEN` and `HF_REPO` secrets, every capture is archived to a private Hugging Face dataset.
+Every workflow is disabled on GitHub and none has an automatic trigger: no schedule, no run on push, no run that starts the next.
 
-Setup, once: set Pages' source to GitHub Actions, add the optional secrets, run **deploy**, then run **collect** once. For a gap-free run, see [docs/keeping-collection-alive.md](docs/keeping-collection-alive.md).
+| Workflow | What it did |
+|---|---|
+| `collect.yml` | Capture → pipeline → site → deploy, around the clock for two weeks |
+| `deploy.yml` | Published the site when the app or the algorithms changed |
+| `health.yml` | Reported each morning on the previous day's captures |
+| `backfill.yml` | Turned archived captures into road weights |
+| `card.yml` | Refreshed the archive's index and status |
+
+To run one by hand, enable it first, for example `gh workflow enable deploy.yml`, then `gh workflow run deploy.yml`. In a fork, set Pages' source to GitHub Actions; the archive steps need the `HF_TOKEN` and `HF_REPO` secrets.
 
 </details>
 
@@ -173,7 +189,10 @@ Setup, once: set Pages' source to GitHub Actions, add the optional secrets, run 
 
 - [Algorithm guide](docs/algorithms.md): what each algorithm does, where it lives, when it runs
 - [Data collection](docs/data-collection.md): how a capture works
+- [Keeping collection alive](docs/keeping-collection-alive.md): how two weeks ran with no gap over 20 minutes
 - [Project plan](docs/project-plan.md): decisions, layout, status
+- [Talking points](docs/presentation.md): the project in twelve short sections
+- [ML Divert](ML%20Divert.md): the plan for the machine learning follow-up
 
 ---
 

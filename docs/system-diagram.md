@@ -24,8 +24,8 @@ Boxes 2 to 4 run inside one GitHub Actions workflow.
 - Collector -> Hugging Face: capture archive
 - Hugging Face -> Site builder: past captures, when a fresh deploy has none
 - GitHub Pages -> Browser: page and data
-- Browser -> GitHub Pages: checks for new data every 5 seconds
 
 ## Loop
 
-The workflow takes about 7 minutes and starts itself again when it finishes.
+During collection (16 September to 1 October 2026) the workflow took about 7
+minutes and started itself again when it finished. It is now switched off.

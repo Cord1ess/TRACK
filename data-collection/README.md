@@ -37,9 +37,10 @@ captures/            not committed, and normally empty: a capture is archived an
                      locally.
 ```
 
-The scheduled capture is the GitHub Actions workflow in
-`.github/workflows/collect.yml`. Each run starts the next as it finishes, so
-captures arrive about every 7 minutes. See the root README.
+The scheduled capture was the GitHub Actions workflow in
+`.github/workflows/collect.yml`. It ran from 16 September to 1 October 2026,
+each run starting the next, and took 2,542 captures. It is now disabled and
+manual only. See the root README.
 
 ## What a capture contains
 
