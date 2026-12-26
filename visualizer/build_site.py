@@ -27,7 +27,6 @@ rewritten every time. --fresh forces a build from empty.
 import argparse
 import gzip
 import json
-import os
 import shutil
 import sys
 import time
@@ -35,6 +34,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+RESULTS = HERE.parent / "algorithms" / "results"     # the final results, committed
 sys.path.insert(0, str(HERE))
 import graph_data as graph_mod  # noqa: E402
 import model as model_mod       # noqa: E402
@@ -170,10 +170,13 @@ def write_frames(caps: list[dict], out: Path) -> dict:
 
 def copy_simulation(out: Path) -> dict:
     """The simulation results that exist (simulate.py writes them), copied so
-    the site can show them. The site cannot run a simulation: it has no server."""
+    the site can show them. The site cannot run a simulation: it has no server.
+    Without a local run, the committed final results are used."""
     files = {}
     for name in server.SIM_RESULTS:
         src = server.sim_dir() / f"{name}.json"
+        if not src.exists():
+            src = RESULTS / f"{name}.json"
         if src.exists():
             (out / "simulation").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out / "simulation" / f"{name}.json")
@@ -200,41 +203,6 @@ def copy_layers(out: Path) -> list[dict]:
         entries.append({**l, "url": f"data/layers/{name}",
                         "built_utc": idx.get("built_utc", ""), "slot_utc": idx.get("slot_utc", "")})
     return entries
-
-
-def stage_history(caps: list[dict], keep: int = 12) -> dict:
-    """What a capture has actually cost, from the manifests we still hold.
-
-    The page uses this to estimate how long the run in progress has left. A
-    measured median beats a number typed into the source, which goes stale the
-    moment the rate or the grid changes."""
-    seen = []
-    for c in caps:
-        mp = server.CAPTURES / c["name"] / "manifest.json"
-        if not mp.exists():
-            continue
-        try:
-            m = json.loads(mp.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        if m.get("stage_seconds") and m.get("total_seconds"):
-            seen.append((m.get("captured_utc", ""), m["stage_seconds"], m["total_seconds"]))
-    if not seen:
-        return {}
-    seen.sort(reverse=True)
-    seen = seen[:keep]
-    median = lambda xs: sorted(xs)[len(xs) // 2]
-    names = []
-    for _, s, _ in seen:
-        for k in s:
-            if k not in names:
-                names.append(k)
-    return {
-        "samples": len(seen),
-        "capture_seconds": round(median([t for _, _, t in seen]), 1),
-        "stages": [{"name": n, "seconds": round(median([s.get(n, 0) for _, s, _ in seen]), 1)}
-                   for n in names],
-    }
 
 
 def folder_size(p: Path) -> int:
@@ -316,17 +284,11 @@ def main() -> int:
     simulation = copy_simulation(out / "data")
     print(f"  layers  {len(layers)}", flush=True)
 
-    # on Actions the environment names the repository, so the page can link
-    # to the run history; elsewhere there is nothing to link to
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-    runs_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions" if repo else ""
-    runs_api = f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{repo}/actions/runs" if repo else ""
     manifest = {
         "built_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "min_zoom": server.MIN_ZOOM, "keep": args.keep, "runs_url": runs_url, "runs_api": runs_api,
+        "min_zoom": server.MIN_ZOOM, "keep": args.keep,
         "captures": caps, "model": model, "graph": graph, "layers": layers, "frames": frames,
         "simulation": simulation,
-        "timing": stage_history(caps),
     }
     (out / "data" / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     print("  time    " + ", ".join(f"{k} {v}s" for k, v in stage.seconds.items()), flush=True)

@@ -1,4 +1,4 @@
-/* The list of captures, which one is showing, and how collection is going.
+/* The list of captures, which one is showing, and what the data is.
 
    A capture that arrives while the page is open is picked up by the poll in
    boot.js: it is listed, marked on the timeline, and shown, unless an older
@@ -83,7 +83,10 @@ export async function loadCaptures() {
   if (!Array.isArray(state.captures)) state.captures = [];
   await loadFrameIndex();
   fillCaptureSelect();
-  const newest = newestInSeries();
+  // the published site opens on the capture its algorithm layers were built
+  // from, so everything on the first screen is the same moment
+  const base = STATIC && state.captures.find((c) => c.name === ((getManifest() || {}).frames || {}).base);
+  const newest = base || newestInSeries();
   if (newest) {
     $("capture").value = newest.name;
     selectCapture(newest.name, true);
@@ -120,36 +123,27 @@ export async function refreshCaptures() {
   renderCollection();
 }
 
-/* ═════════════════════════ how collection is going ═════════════════════════ */
+/* ═════════════════════════ what the data is ═════════════════════════ */
 
 export const ageText = (ms) => {
   const m = Math.round(ms / 60000);
   return m < 1 ? "under a minute ago" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
 };
 
-/* The line under the capture controls. The run itself is reported by the
-   status bar in the top bar (collection.js), so this says what the data is,
-   not what the workflow is doing. */
+/* The line under the capture controls: what the data is. The published site
+   holds a fixed selection; the dev server lists whatever is on disk. */
 export function renderCollection() {
   const el = $("collectInfo");
   if (!el) return;
-  const m = STATIC ? getManifest() : null;
-  const parts = [];
-  if (state.captures.length) {
-    const c = newestCapture(state.captures);
-    const t = Date.parse(c.captured_utc);
-    parts.push(`Latest capture ${escapeHtml(isNaN(Date.parse(c.captured_utc)) ? "" : clock12(Date.parse(c.captured_utc)))}`
-      + (isNaN(t) ? "" : `, ${ageText(Date.now() - t)}`));
+  let html;
+  if (!state.captures.length) {
+    html = "No capture yet. The map shows the road graph until there is one";
+  } else if (STATIC) {
+    html = `${state.captures.length} captures from the last day of collection, out of 2,542 taken over two weeks`;
   } else {
-    parts.push("No capture yet. The map shows the road graph until the first collection run finishes");
-  }
-  if (m && m.built_utc && !isNaN(Date.parse(m.built_utc))) parts.push(`site built ${escapeHtml(clock12(Date.parse(m.built_utc)))}`);
-  parts.push(STATIC
-    ? "collection runs every 10 minutes"
-    : "the dev server checks for new data every 5 s");
-  let html = parts.join(" · ");
-  if (m && m.runs_url) {
-    html += ` · <a href="${escapeHtml(m.runs_url)}" target="_blank" rel="noopener">run history</a>`;
+    const t = Date.parse(newestCapture(state.captures).captured_utc);
+    html = (isNaN(t) ? "" : `Latest capture ${escapeHtml(clock12(t))}, ${ageText(Date.now() - t)} · `)
+      + "the dev server checks for new data every 5 s";
   }
   if (el.innerHTML !== html) el.innerHTML = html;
 }

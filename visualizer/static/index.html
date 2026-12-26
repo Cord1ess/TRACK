@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TRACK Visualizer</title>
+<title>TRACK · Dhaka traffic map</title>
+<meta name="description" content="Two weeks of Dhaka's traffic on a map: 2,542 city-wide captures on 110,382 roads, forecast with KNN, routed with A* and planned with a CSP.">
+<meta property="og:title" content="TRACK · Dhaka traffic map">
+<meta property="og:description" content="Two weeks of Dhaka's traffic, measured, forecast and simulated.">
+<meta property="og:type" content="website">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <link href="/static/style.css" rel="stylesheet">
 </head>
@@ -18,15 +22,11 @@
     <span>Capture</span>
     <select id="capture" title="Captures in the timeline now showing"></select>
   </label>
-  <div id="collectBar" class="collect" hidden>
-    <span class="cdot"></span>
-    <span class="ctext">
-      <strong id="collectTitle">Collection</strong>
-      <em id="collectDetail"></em>
-    </span>
-    <span class="cbar"><i id="collectFill"></i></span>
-    <a id="collectLink" class="chint" href="#" target="_blank" rel="noopener">history</a>
-  </div>
+  <a class="dataset" href="https://github.com/Cord1ess/TRACK" target="_blank" rel="noopener"
+     title="Collection is finished. Open the project on GitHub">
+    <strong>Final dataset</strong>
+    <em>2,542 captures · 16 Sep to 1 Oct 2026</em>
+  </a>
 
   <div class="grow"></div>
 
@@ -251,7 +251,7 @@
   <!-- ── Simulate: the city-scale algorithms, run from the map ── -->
   <section class="tabpanel" data-panel="simulate">
     <div class="group">
-      <div class="grouphead"><h3>Running now</h3></div>
+      <div class="grouphead"><h3 id="simHead">Running now</h3></div>
       <p class="hint facts" id="simStatus">checking…</p>
       <div class="simbar"><i id="simBar"></i></div>
       <div class="simout simlive" id="simLive"></div>

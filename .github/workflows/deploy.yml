@@ -1,25 +1,18 @@
-# Publish the site from the data already collected: on every push that changes
-# the app or the algorithms, and on demand. This is what makes the site live
-# before the first capture. collect.yml updates it after every capture.
+# Publish the site from the data already collected.
+#
+# CLOSED. The project is finished, so this no longer runs on every push. It is
+# disabled on GitHub and can only be started by hand after enabling it.
 #
 # One-time setup: Settings -> Pages -> Build and deployment -> Source: GitHub
 # Actions. The workflow token cannot turn Pages on by itself.
 #
-# Data comes from the Hugging Face archive, which is where captures live. The
-# site built by the last collection run is restored from the cache so tiles it
-# already holds are not copied again. Without the archive secrets the site is
-# published with the road graph alone.
+# Data: 13 captures from the Hugging Face archive (needs the HF_TOKEN and
+# HF_REPO secrets) and the final results in algorithms/results/.
 
 name: deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - visualizer/**
-      - algorithms/**
-      - .github/workflows/deploy.yml
-  workflow_dispatch:
+  workflow_dispatch:                     # manual only: collection ended 1 October 2026
 
 concurrency:
   group: pages
@@ -31,14 +24,23 @@ permissions:
   id-token: write
 
 env:
-  KEEP: 12
+  # The last day of collection, one capture every two hours: 13 of them. BASE is
+  # the evening peak; the algorithm layers are built from it and the map opens on it.
+  CAPTURES: >-
+    dhaka-2026-09-30T0112Z dhaka-2026-09-30T0310Z dhaka-2026-09-30T0516Z
+    dhaka-2026-09-30T0716Z dhaka-2026-09-30T0911Z dhaka-2026-09-30T1112Z
+    dhaka-2026-09-30T1315Z dhaka-2026-09-30T1514Z dhaka-2026-09-30T1713Z
+    dhaka-2026-09-30T1914Z dhaka-2026-09-30T2112Z dhaka-2026-09-30T2315Z
+    dhaka-2026-10-01T0113Z
+  BASE: dhaka-2026-09-30T1315Z
+  KEEP: 13
   HF_TOKEN: ${{ secrets.HF_TOKEN }}
   HF_REPO: ${{ secrets.HF_REPO }}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: https://cord1ess.github.io/TRACK/
@@ -57,36 +59,26 @@ jobs:
       # No Actions cache: see collect.yml. The site is rebuilt from the
       # captures fetched below, which arrive with their tile pyramids built.
 
-      # The archive is the only source of captures. download.py skips any that
-      # are already on disk, which on a fresh runner is none of them.
-      - name: Fetch the newest captures from the archive
-        if: env.HF_TOKEN != ''
+      # Unlike during collection, a missing capture stops the deploy: this is the
+      # final version, and the site already online is better than a partial one.
+      - name: Fetch the captures from the archive
         working-directory: data-collection
-        continue-on-error: true            # publish the graph rather than fail
-        run: python storage/download.py --to captures --latest "$KEEP"
+        run: |
+          python storage/download.py --to captures --name $CAPTURES
+          for c in $CAPTURES; do test -f "captures/$c/manifest.json" || { echo "missing $c"; exit 1; }; done
 
-      - name: Run the pipeline on the newest capture, if there is one
+      - name: Run the pipeline on the evening peak
+        working-directory: algorithms
+        run: python pipeline.py --capture "../data-collection/captures/$BASE" --only decode,impute,layers --quick
+
+      - name: Give every capture its road levels
         working-directory: algorithms
         run: |
-          NEWEST=$(python - <<'EOF'
-          import json, pathlib
-          caps = []
-          for m in pathlib.Path("../data-collection/captures").glob("*/manifest.json"):
-              d = json.loads(m.read_text(encoding="utf-8"))
-              if d.get("status") in ("ok", "partial"):
-                  caps.append((d.get("captured_utc", ""), m.parent.name))
-          print(max(caps)[1] if caps else "")
-          EOF
-          )
-          if [ -n "$NEWEST" ]; then
-            echo "newest capture: $NEWEST"
-            python pipeline.py --capture "../data-collection/captures/$NEWEST" --only decode,impute,layers --quick
-          else
-            echo "no captures yet: the site is built with the road graph only"
-          fi
+          python batch.py --captures ../data-collection/captures --all --out ../weights --workers 4
+          for c in $CAPTURES; do test -f "../weights/$c.csv.gz" || { echo "no levels for $c"; exit 1; }; done
 
       - name: Build the site
-        run: python visualizer/build_site.py --out site --keep "$KEEP"
+        run: python visualizer/build_site.py --out site --keep "$KEEP" --weights weights
 
       - uses: actions/configure-pages@v5
 

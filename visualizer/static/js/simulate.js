@@ -506,7 +506,12 @@ export async function startSimulate() {
   if (STATIC) {
     $("simRunDiversion").closest(".group").hidden = true;      // its frames need the dev server
     renderButtons(false);
-    $("simStatus").textContent = "Results published with the site. Running a simulation needs the dev server.";
+    // nothing can be run here, so the run settings would do nothing
+    $("simDay").closest(".rows").hidden = true;
+    $("simMaxChanges").closest(".row").hidden = true;
+    $("simHead").textContent = "Results";
+    $("simBar").parentElement.hidden = true;
+    $("simStatus").textContent = "Final results over all 2,542 captures. To run a simulation yourself, start the dev server from the GitHub project.";
     await refreshResults({});
     return;
   }

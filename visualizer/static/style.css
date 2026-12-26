@@ -330,6 +330,7 @@ body.dark #timeline .play:hover { filter: brightness(1.3); }
    overlay stays on top of the map and swallows every click */
 #help { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, .28); }
 #help[hidden], #inspect[hidden] { display: none !important; }
+.row[hidden], .rows[hidden], .simbar[hidden], .group[hidden], .btn[hidden] { display: none !important; }
 #help .sheet {
   width: 340px; max-height: 80vh; overflow: auto; background: var(--surface);
   border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 20px 22px;
@@ -371,32 +372,17 @@ body.dark #timeline .play:hover { filter: brightness(1.3); }
 .hint a { color: var(--accent); text-decoration: none; }
 .hint a:hover { text-decoration: underline; }
 
-/* what collection is doing, in the top bar on the static site */
-.collect {
-  display: flex; align-items: center; gap: 9px; text-decoration: none; color: inherit;
-  padding: 4px 10px 4px 8px; border-radius: 9px; background: var(--inset);
-  max-width: 420px; min-width: 0;
+/* what the data is, in the top bar */
+.dataset {
+  display: flex; flex-direction: column; line-height: 1.25; min-width: 0;
+  text-decoration: none; color: inherit;
+  padding: 4px 10px; border-radius: 9px; background: var(--inset);
 }
-.collect:hover { filter: brightness(.97); }
-body.dark .collect:hover { filter: brightness(1.25); }
-.collect .cdot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
-.collect.busy .cdot { background: var(--on); animation: run-pulse 1.4s ease-in-out infinite; }
-.collect.bad .cdot { background: #e5484d; }
-.collect .ctext { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
-.collect .ctext strong { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-.collect .ctext em {
-  font-style: normal; font-size: 10.5px; color: var(--text-3);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px;
-}
-/* the bar only means anything while something is running */
-.collect .cbar {
-  width: 64px; height: 4px; border-radius: 2px; background: var(--border);
-  overflow: hidden; flex: none; opacity: 0; transition: opacity .15s ease;
-}
-.collect.busy .cbar { opacity: 1; }
-.collect .cbar i { display: block; height: 100%; width: 0; background: var(--on); transition: width .9s linear; }
-.collect .chint { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
-@media (max-width: 1100px) { .collect .chint, .collect .cbar { display: none; } }
+.dataset:hover { filter: brightness(.97); }
+body.dark .dataset:hover { filter: brightness(1.25); }
+.dataset strong { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.dataset em { font-style: normal; font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+@media (max-width: 900px) { .dataset { display: none; } }
 @keyframes run-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* ── one capture's details: a popup above its mark ─────────────────────── */

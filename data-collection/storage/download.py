@@ -1,8 +1,8 @@
 """Brings captures back from the archive.
 
-    python storage/download.py --to captures [--latest 3] [--name <capture>]
+    python storage/download.py --to captures [--latest 3] [--name <capture> ...]
 
-Fetches the newest few captures, or one by name, and unpacks each into its own
+Fetches the newest few captures, or the ones named, and unpacks each into its own
 folder exactly as the collector wrote it. A capture already on disk is left
 alone, so this is safe to run repeatedly.
 
@@ -25,7 +25,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--to", type=Path, required=True, help="captures folder")
     ap.add_argument("--latest", type=int, default=3, help="how many of the newest captures")
-    ap.add_argument("--name", help="one capture by name instead")
+    ap.add_argument("--name", nargs="+", help="these captures by name instead")
     ap.add_argument("--repo", default=os.environ.get("HF_REPO", ""))
     args = ap.parse_args()
 
@@ -55,7 +55,10 @@ def main() -> int:
             return None
 
     if args.name:
-        want = [args.name] if args.name in names else []
+        want = [n for n in args.name if n in names]
+        for n in args.name:
+            if n not in names:
+                print(f"[download] {n}: not in the archive")
     else:
         # Sort by NAME, not by downloading every manifest. A capture is called
         # dhaka-<ISO timestamp>Z, so the name sorts chronologically on its own.

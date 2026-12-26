@@ -13,7 +13,7 @@ import {
   $, GRAPH_PARTS, MINOR_FADE, PARTS, T, attempt, events, graphLayerId,
   graphSourceId, layerId, map, sourceId, state, warnings,
 } from "./core.js";
-import { apiJson } from "./api.js";
+import { STATIC, apiJson } from "./api.js";
 import {
   ensureLayers, hasSource, reconcile, styleReady,
 } from "./mapkit.js";
@@ -28,7 +28,6 @@ import {
 import { loadLayerList } from "./layers.js";
 import { startSimulate } from "./simulate.js";
 import { loadCaptures, refreshCaptures } from "./captures.js";
-import { RUN_POLL, fetchRuns, render as renderCollectBar, startTicking } from "./collection.js";
 import { bindTrack, buildTimeline } from "./timeline.js";
 import { renderReadouts } from "./legend.js";
 import { bindControls } from "./controls.js";
@@ -73,6 +72,8 @@ setInterval(() => {
 
 setInterval(async () => {
   if (document.hidden || state.reloading || !state.booted) return;
+  // the published site never changes: once everything is in, stop asking
+  if (STATIC && state.model.ready && state.graph.ready) return;
   const wasReady = state.model.ready;
   const info = await fetchModelInfo();
   const changed = applyModelInfo(info);
@@ -103,9 +104,6 @@ map.on("load", async () => {
   } catch { /* defaults are fine */ }
   await loadCaptures();
   buildTimeline();
-  fetchRuns();
-  setInterval(fetchRuns, RUN_POLL);
-  startTicking();          // the elapsed part counts up between polls
   await loadLayerList();
   startSimulate();
   applyModelInfo(await fetchModelInfo(), { boot: true });
@@ -128,9 +126,6 @@ map.on("load", async () => {
 
 window.__track = {
   state, T, MINOR_FADE, warnings, events, styleReady, ensureLayers, reconcile,
-  // the status bar draws from state.runs; exposing its renderer lets a test
-  // drive states that live data only reaches once every ten minutes
-  renderCollectBar,
   health() {
     const ready = styleReady();
     const layer = (id) => {

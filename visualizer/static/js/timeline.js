@@ -35,7 +35,8 @@ import { getFrame, isProcessed, prefetch } from "./frames.js";
 
 const STEP_MS = 900;                           // one capture per this long at 1x
 const MAX_SPEED = 20;
-const GAP_MIN = 25;                            // a longer wait than this is a gap
+const GAP_MIN = 25;                            // a longer wait than this is a gap, unless
+                                               // the captures are spaced wider on purpose
 const MIN_VIEW = 1 / 2000;                     // deepest zoom: about one capture wide
 const AHEAD = 60;                              // model frames fetched ahead of the head
 const IMAGE_WAIT_MS = 2500;                    // longest a step waits for Google's images
@@ -87,8 +88,10 @@ export function buildTimeline() {
 
   // gaps: where the sequence skipped a beat
   tl.gaps = new Set();
+  const waits = tl.stops.slice(1).map((s, k) => (s.t - tl.stops[k].t) / 60000).sort((a, b) => a - b);
+  const gapMin = Math.max(GAP_MIN, 1.5 * (waits[waits.length >> 1] || 0));
   for (let k = 1; k < tl.stops.length; k++) {
-    if ((tl.stops[k].t - tl.stops[k - 1].t) / 60000 > GAP_MIN) tl.gaps.add(k);
+    if ((tl.stops[k].t - tl.stops[k - 1].t) / 60000 > gapMin) tl.gaps.add(k);
   }
 
   if (!Number.isFinite(tl.view0)) { tl.view0 = 0; tl.view1 = 1; }
